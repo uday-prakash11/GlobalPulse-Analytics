@@ -1,3 +1,4 @@
+
 name: Build & Publish Gapminder Report
 
 on:
@@ -7,9 +8,13 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-report:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,12 +27,23 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libcurl4-openssl-dev libssl-dev libxml2-dev
+          sudo apt-get install -y \
+            libcurl4-openssl-dev \
+            libssl-dev \
+            libxml2-dev
 
       - name: Install R packages
         run: |
           Rscript -e "install.packages(c(
-            'ggplot2','dplyr','gapminder','scales','viridis','tidyr','forcats','zoo','rmarkdown'
+            'ggplot2',
+            'dplyr',
+            'gapminder',
+            'scales',
+            'viridis',
+            'tidyr',
+            'forcats',
+            'zoo',
+            'rmarkdown'
           ), repos='https://cloud.r-project.org/')"
 
       - name: Run analysis script
@@ -41,23 +57,25 @@ jobs:
           bash scripts/render_report.sh
 
       - name: Upload report artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: Gapminder-report
           path: |
             Gapminder_report.html
             gap-*.png
+          if-no-files-found: error
 
   deploy-pages:
     needs: build-report
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
 
+    permissions:
+      contents: write
+
+    steps:
       - name: Download artifacts
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           name: Gapminder-report
           path: build/
@@ -65,8 +83,9 @@ jobs:
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
         with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
-          publish_dir: build
+          publish_dir: ./build
           keep_files: true
           user_name: github-actions
           user_email: github-actions@github.com
