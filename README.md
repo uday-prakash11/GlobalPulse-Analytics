@@ -1,4 +1,4 @@
-# Gapminder Data Analysis
+# GlobalPulse Analytics
 
 A comprehensive R-based project that analyzes the Gapminder dataset (1952–2007) to explore global trends in life expectancy, GDP per capita, and population. The analysis produces a suite of 12 visualizations, fits a regression model, and renders an HTML report.
 
